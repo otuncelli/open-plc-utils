@@ -1,0 +1,41 @@
+name: Windows build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: microsoft/setup-msbuild@v2
+
+      # The projects target VS 2015 (v140) and SDK 8.1, so override both.
+      - name: Build solution
+        run: >
+          msbuild VisualStudioNET\plc-utils-2015.sln
+          /m
+          /p:Configuration=Release
+          /p:Platform=Win32
+          /p:PlatformToolset=v143
+          /p:WindowsTargetPlatformVersion=10.0
+
+      - name: Collect files
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory dist | Out-Null
+          Copy-Item VisualStudioNET\Programs\*.exe dist
+          Copy-Item README, LICENSE dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: open-plc-utils-win32
+          path: dist/
+          if-no-files-found: error
